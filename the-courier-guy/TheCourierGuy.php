@@ -4,7 +4,7 @@
  * Description: The Courier Guy WP & Woocommerce Shipping functionality.
  * Author: The Courier Guy
  * Author URI: https://www.thecourierguy.co.za/
- * Version: 5.5.4
+ * Version: 5.5.5
  * Plugin Slug: wp-plugin-the-courier-guy
  * Text Domain: the-courier-guy
  * WC requires at least: 9.0
@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
 
 $dependencyPlugins = [
     'woocommerce/woocommerce.php' => [
-        'notice' => 'Please install Woocommerce before attempting to install the The Courier Guy plugin.'
+        'notice' => 'Please install and activate WooCommerce before using The Courier Guy plugin.'
     ],
 ];
 
@@ -30,7 +30,8 @@ require_once('Includes/ls-framework-custom/Core/CustomPlugin.php');
 require_once('Includes/ls-framework-custom/Core/CustomPostType.php');
 require_once('Core/TCGRateCache.php');
 $dependencies      = new CustomPluginDependencies(__FILE__);
-$dependenciesValid = $dependencies->checkDependencies($dependencyPlugins);
+$dependenciesValid   = $dependencies->checkDependencies($dependencyPlugins);
+$woocommerceInstalled = file_exists(WP_PLUGIN_DIR . '/woocommerce/woocommerce.php');
 
 if ($dependenciesValid && class_exists('WC_Shipping_Method')) {
     require_once('Core/TCG_Plugin.php');
@@ -47,8 +48,10 @@ if ($dependenciesValid && class_exists('WC_Shipping_Method')) {
         }
     });
 } else {
-    deactivate_plugins(plugin_basename(__FILE__));
-    unset($_GET['activate']);
+    if (!$woocommerceInstalled) {
+        deactivate_plugins(plugin_basename(__FILE__));
+        unset($_GET['activate']);
+    }
 }
 
 add_action('tcg_cleanup_transients', function () {
@@ -88,30 +91,47 @@ function clear_tcg_caches()
     (new TCGRateCache())->clear_tcg_cache();
 }
 
-// Load TCG Integration regardless of WooCommerce status for testing
-if (file_exists(__DIR__ . '/Core/TCG_Shipping_Integration.php')) {
-    // Load the integration class
-    require_once __DIR__ . '/Core/TCG_Shipping_Integration.php';
+function tcg_load_shipping_integration()
+{
+    if (class_exists('TCG_Shipping_Integration', false)) {
+        return true;
+    }
 
-    // Register REST API routes immediately and independently
-    add_action('rest_api_init', function () {
-        // Create a temporary instance just for REST API registration
-        $temp_integration = new TCG_Shipping_Integration();
-        $temp_integration->register_rest_api();
-    });
+    $file = __DIR__ . '/Core/TCG_Shipping_Integration.php';
+    if (
+        !file_exists($file)
+        || !interface_exists('Automattic\WooCommerce\Blocks\Integrations\IntegrationInterface')
+    ) {
+        return false;
+    }
 
-    // WooCommerce Blocks integration (if available)
-    add_action('woocommerce_blocks_loaded', function () {
-        if (!class_exists('Automattic\WooCommerce\Blocks\Package')) {
+    require_once $file;
+
+    return true;
+}
+
+add_action('rest_api_init', function () {
+    if (!tcg_load_shipping_integration()) {
+        return;
+    }
+
+    $temp_integration = new TCG_Shipping_Integration();
+    $temp_integration->register_rest_api();
+});
+
+add_action('woocommerce_blocks_loaded', function () {
+    if (!class_exists('Automattic\WooCommerce\Blocks\Package')) {
+        return;
+    }
+
+    add_action('woocommerce_blocks_integrations', function ($integrationRegistry) {
+        if (!tcg_load_shipping_integration()) {
             return;
         }
 
-        add_action('woocommerce_blocks_integrations', function ($integrationRegistry) {
-            $integration = new TCG_Shipping_Integration();
-            $integrationRegistry->register($integration);
-        });
+        $integrationRegistry->register(new TCG_Shipping_Integration());
     });
-}
+});
 
 function htaccess_protect()
 {
@@ -190,4 +210,3 @@ add_action('enqueue_block_assets', function () {
         }
     }
 },         10, 0);
-

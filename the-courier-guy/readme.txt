@@ -3,7 +3,7 @@ Tags: ecommerce, e-commerce, woocommerce, shipping, courier
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 5.5.4
+Stable tag: 5.5.5
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -189,6 +189,10 @@ There are three The Courier Guy specific settings in product settings
 - Always pack as a single parcel - if enabled, each item of such a product will be a single parcel
 
 == Changelog ==
+
+= 5.5.5 - November 13, 2026
+* Prevented the plugin from deactivating when WooCommerce is installed but not yet detected during an update.
+* Deferred loading of the checkout Blocks integration until WooCommerce Blocks is available, preserving checkout and REST API registration.
 
 = 5.5.4 - September 8, 2026
 * Fixed plugin activation on some case-sensitive hosts.
