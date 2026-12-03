@@ -89,6 +89,10 @@ class ShipLogicApi
             'Content-Type' => 'application/json',
         ];
 
+        if (isset($data['body']) && is_string($data['body'])) {
+            $headers['Content-Length'] = (string) strlen($data['body']);
+        }
+
         $isLegacy = true;
 
         if (!empty($this->accessBearerToken)) {

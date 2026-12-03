@@ -3,7 +3,7 @@ Tags: ecommerce, e-commerce, woocommerce, shipping, courier
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 5.5.5
+Stable tag: 5.5.6
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -189,6 +189,10 @@ There are three The Courier Guy specific settings in product settings
 - Always pack as a single parcel - if enabled, each item of such a product will be a single parcel
 
 == Changelog ==
+
+= 5.5.6 - December 2, 2026
+* Fixed a checkout error caused by a Content-Length validation failure when another plugin, such as Depicter, loads a conflicting Guzzle or PSR-7 library.
+* ShipLogic API requests that include a body now set the Content-Length header as a string so the value satisfies PSR-7 validation.
 
 = 5.5.5 - November 13, 2026
 * Prevented the plugin from deactivating when WooCommerce is installed but not yet detected during an update.
